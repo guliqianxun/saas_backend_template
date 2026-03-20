@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Runtime data
+datas/uploads/*
+datas/outputs/*
+!datas/uploads/.gitkeep
+!datas/outputs/.gitkeep
+
+# Frontend
+frontend/admin/node_modules/
+frontend/admin/dist/
+frontend/admin/.vite/
+frontend/admin/tsconfig.tsbuildinfo

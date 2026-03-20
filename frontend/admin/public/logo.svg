@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e5ff" />
+      <stop offset="50%" stop-color="#7c4dff" />
+      <stop offset="100%" stop-color="#00e5ff" />
+    </linearGradient>
+    <linearGradient id="g2" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7c4dff" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.9" />
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="glow2">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Outer ring glow -->
+  <circle cx="60" cy="60" r="42" stroke="url(#g1)" stroke-width="2" fill="none" opacity="0.3" filter="url(#glow2)" />
+  <!-- Network grid lines -->
+  <g opacity="0.2" stroke="url(#g1)" stroke-width="0.5">
+    <ellipse cx="60" cy="60" rx="38" ry="20" transform="rotate(-20 60 60)" fill="none" />
+    <ellipse cx="60" cy="60" rx="38" ry="20" transform="rotate(40 60 60)" fill="none" />
+    <ellipse cx="60" cy="60" rx="38" ry="20" transform="rotate(100 60 60)" fill="none" />
+  </g>
+  <!-- Main circular arrow path -->
+  <path d="M 95 50 A 38 38 0 1 0 70 95" stroke="url(#g1)" stroke-width="3.5" fill="none" stroke-linecap="round" filter="url(#glow)" />
+  <path d="M 90 55 A 32 32 0 1 0 68 88" stroke="url(#g2)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6" />
+  <!-- Arrow head -->
+  <polygon points="70,95 82,90 76,80" fill="url(#g1)" filter="url(#glow)" />
+  <!-- Network dots -->
+  <g filter="url(#glow)">
+    <circle cx="28" cy="48" r="2" fill="#00e5ff" opacity="0.9" />
+    <circle cx="40" cy="30" r="1.5" fill="#7c4dff" opacity="0.8" />
+    <circle cx="60" cy="22" r="2" fill="#00e5ff" opacity="0.9" />
+    <circle cx="80" cy="30" r="1.5" fill="#00e5ff" opacity="0.7" />
+    <circle cx="92" cy="48" r="2" fill="#7c4dff" opacity="0.9" />
+    <circle cx="92" cy="72" r="1.5" fill="#00e5ff" opacity="0.8" />
+    <circle cx="80" cy="90" r="2" fill="#7c4dff" opacity="0.9" />
+    <circle cx="40" cy="90" r="1.5" fill="#00e5ff" opacity="0.7" />
+    <circle cx="28" cy="72" r="2" fill="#7c4dff" opacity="0.8" />
+    <circle cx="60" cy="60" r="2.5" fill="#ffffff" opacity="0.9" />
+  </g>
+  <!-- Network connections from center -->
+  <g stroke="#00e5ff" stroke-width="0.6" opacity="0.25">
+    <line x1="60" y1="60" x2="28" y2="48" />
+    <line x1="60" y1="60" x2="40" y2="30" />
+    <line x1="60" y1="60" x2="80" y2="30" />
+    <line x1="60" y1="60" x2="92" y2="48" />
+    <line x1="60" y1="60" x2="92" y2="72" />
+    <line x1="60" y1="60" x2="28" y2="72" />
+    <line x1="28" y1="48" x2="40" y2="30" />
+    <line x1="40" y1="30" x2="60" y2="22" />
+    <line x1="60" y1="22" x2="80" y2="30" />
+    <line x1="80" y1="30" x2="92" y2="48" />
+    <line x1="92" y1="72" x2="80" y2="90" />
+    <line x1="40" y1="90" x2="28" y2="72" />
+  </g>
+</svg>

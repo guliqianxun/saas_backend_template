@@ -1,0 +1,35 @@
+[project]
+name = "saas-backend-template"
+version = "0.1.0"
+description = "FastAPI + SQLModel + PostgreSQL + Redis SaaS backend template with admin dashboard."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pandas",
+    "openpyxl",
+    "python-multipart",
+    "pydantic-settings",
+    "redis>=5.0.0",
+    "sqlmodel>=0.0.22",
+    "asyncpg>=0.30.0",
+    "alembic>=1.14.0",
+    "fastapi-users[sqlmodel]>=13.0.0",
+    "aiosqlite>=0.20.0",
+    "httpx>=0.27.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+    "pytest-asyncio>=0.23.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
