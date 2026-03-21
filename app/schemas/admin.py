@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 class AdminUserItem(BaseModel):
     id: UUID
     email: str
-    nickname: Optional[str] = None
-    organization: Optional[str] = None
+    nickname: str | None = None
+    organization: str | None = None
     quota: int
     is_active: bool
     is_superuser: bool
@@ -22,18 +22,18 @@ class AdminUserListResponse(BaseModel):
 
 
 class AdminUserUpdateRequest(BaseModel):
-    nickname: Optional[str] = Field(default=None, max_length=100)
-    organization: Optional[str] = Field(default=None, max_length=200)
-    quota: Optional[int] = Field(default=None, ge=0)
-    is_superuser: Optional[bool] = None
-    is_active: Optional[bool] = None
+    nickname: str | None = Field(default=None, max_length=100)
+    organization: str | None = Field(default=None, max_length=200)
+    quota: int | None = Field(default=None, ge=0)
+    is_superuser: bool | None = None
+    is_active: bool | None = None
 
 
 class AdminUserCreateRequest(BaseModel):
     email: str = Field(max_length=320)
     password: str = Field(min_length=6, max_length=128)
-    nickname: Optional[str] = Field(default=None, max_length=100)
-    organization: Optional[str] = Field(default=None, max_length=200)
+    nickname: str | None = Field(default=None, max_length=100)
+    organization: str | None = Field(default=None, max_length=200)
     is_superuser: bool = False
 
 
@@ -43,14 +43,14 @@ class AdminUserRoleFilter(BaseModel):
 
 class AdminAssetTaskItem(BaseModel):
     task_id: UUID
-    user_id: Optional[UUID] = None
-    user_email: Optional[str] = None
+    user_id: UUID | None = None
+    user_email: str | None = None
     status: str
     progress: float
     total_rows: int
     processed_rows: int
     original_filename: str
-    result_url: Optional[str] = None
+    result_url: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -62,16 +62,16 @@ class AdminAssetTaskListResponse(BaseModel):
 
 class AdminAssetTaskDetail(BaseModel):
     task_id: UUID
-    user_id: Optional[UUID] = None
-    user_email: Optional[str] = None
+    user_id: UUID | None = None
+    user_email: str | None = None
     status: str
     progress: float
     total_rows: int
     processed_rows: int
     original_filename: str
     file_path: str
-    result_url: Optional[str] = None
-    error: Optional[str] = None
+    result_url: str | None = None
+    error: str | None = None
     sample_results: list[dict]
 
 
@@ -112,7 +112,7 @@ class AdminDistributionItem(BaseModel):
 
 class AdminTopUserItem(BaseModel):
     user_id: UUID
-    email: Optional[str] = None
+    email: str | None = None
     jobs: int
     rows: int
 
@@ -126,7 +126,7 @@ class AdminDashboardStats(BaseModel):
 
 class AdminBillingUserUsageItem(BaseModel):
     user_id: UUID
-    email: Optional[str] = None
+    email: str | None = None
     quota: int
     estimated_tokens_used: int
     job_count: int
@@ -140,7 +140,7 @@ class AdminBillingChannelCostItem(BaseModel):
 
 class AdminBillingAlertItem(BaseModel):
     user_id: UUID
-    email: Optional[str] = None
+    email: str | None = None
     quota: int
     threshold: int
 

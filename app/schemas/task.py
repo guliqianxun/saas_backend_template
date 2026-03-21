@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -7,7 +7,7 @@ class TaskSubmitRequest(BaseModel):
     """Generic task request payload if you submit JSON-only tasks."""
 
     params: dict[str, Any] = Field(default_factory=dict)
-    model_name: Optional[str] = None
+    model_name: str | None = None
 
 
 class TaskCreateResponse(BaseModel):
@@ -24,15 +24,15 @@ class ProcessorItem(BaseModel):
 
 
 class ProcessorListResponse(BaseModel):
-    items: List[ProcessorItem]
+    items: list[ProcessorItem]
 
 
 class TaskStatus(BaseModel):
     task_id: str
     status: str
     progress: float
-    result_url: Optional[str] = None
-    error: Optional[str] = None
+    result_url: str | None = None
+    error: str | None = None
     total_rows: int = 0
     processed_rows: int = 0
 
@@ -44,8 +44,8 @@ class TaskProgressMessage(BaseModel):
     progress: float
     total_rows: int = 0
     processed_rows: int = 0
-    result_url: Optional[str] = None
-    error: Optional[str] = None
+    result_url: str | None = None
+    error: str | None = None
 
 
 class ResultItem(BaseModel):
@@ -55,11 +55,11 @@ class ResultItem(BaseModel):
     category: str
     confidence: float
     filtered_by: str
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class TaskResults(BaseModel):
     task_id: str
     status: str
     total: int
-    items: List[ResultItem]
+    items: list[ResultItem]

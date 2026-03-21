@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -16,10 +17,10 @@ class TaskProcessorDefinition:
 @dataclass(frozen=True)
 class TaskProcessingContext:
     task_id: str
-    user_id: Optional[str]
+    user_id: str | None
     target_column: str
     output_column: str
-    model_name: Optional[str]
+    model_name: str | None
     params: dict[str, Any]
 
 
@@ -35,9 +36,9 @@ class TaskRowResult:
     output_value: Any
     category: str = "processed"
     confidence: float = 1.0
-    reason: Optional[str] = None
+    reason: str | None = None
     item_status: str = "processed"
-    meta: Optional[dict[str, Any]] = None
+    meta: dict[str, Any] | None = None
 
     def to_payload(self, *, processor_key: str) -> dict[str, Any]:
         payload: dict[str, Any] = {

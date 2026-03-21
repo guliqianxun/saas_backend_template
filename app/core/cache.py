@@ -2,8 +2,8 @@
 Redis-backed cache with silent degradation.
 Falls back gracefully if Redis is unavailable.
 """
+
 import logging
-from typing import Optional
 
 import redis.asyncio as aioredis
 
@@ -16,7 +16,7 @@ class RedisCache:
     """Async Redis cache with silent degradation."""
 
     def __init__(self):
-        self._redis: Optional[aioredis.Redis] = None
+        self._redis: aioredis.Redis | None = None
         self._available = False
         self._prefix = "cache:"
         self._ttl = 60 * 60 * 24 * 7  # 7 days
@@ -36,7 +36,7 @@ class RedisCache:
             self._available = False
             logger.warning(f"Redis unavailable, cache disabled: {e}")
 
-    async def get(self, key: str) -> Optional[str]:
+    async def get(self, key: str) -> str | None:
         if not self._available:
             return None
         try:
@@ -45,7 +45,7 @@ class RedisCache:
             logger.warning(f"Redis GET failed: {e}")
             return None
 
-    async def set(self, key: str, value: str, ttl: Optional[int] = None):
+    async def set(self, key: str, value: str, ttl: int | None = None):
         if not self._available:
             return
         try:

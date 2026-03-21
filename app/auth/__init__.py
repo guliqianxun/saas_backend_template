@@ -1,12 +1,12 @@
 from app.auth.users import (
     User,
-    UserRead,
     UserCreate,
+    UserRead,
     UserUpdate,
     auth_backend,
-    fastapi_users,
     current_active_user,
     current_superuser,
+    fastapi_users,
     get_user_manager,
 )
 

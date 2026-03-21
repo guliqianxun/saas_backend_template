@@ -8,17 +8,16 @@ Business-specific params are stored as JSON strings in `Task.params`
 and `TaskRecord.output_data` so the schema stays domain-agnostic.
 """
 
-import uuid
 import enum
-from datetime import datetime, timezone
-from typing import Optional
+import uuid
+from datetime import UTC, datetime
 
-from sqlmodel import SQLModel, Field, Column
-from sqlalchemy import Text
 import sqlalchemy as sa
+from sqlalchemy import Text
+from sqlmodel import Column, Field, SQLModel
 
 
-class TaskStatus(str, enum.Enum):
+class TaskStatus(enum.StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
@@ -29,7 +28,7 @@ class Task(SQLModel, table=True):
     """Generic background task — the unit of work for any business pipeline."""
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    user_id: Optional[uuid.UUID] = Field(default=None, index=True)
+    user_id: uuid.UUID | None = Field(default=None, index=True)
 
     status: TaskStatus = Field(default=TaskStatus.PENDING, index=True)
     progress: float = Field(default=0.0)
@@ -38,22 +37,22 @@ class Task(SQLModel, table=True):
 
     original_filename: str = Field(default="")
     file_path: str = Field(default="")
-    result_url: Optional[str] = Field(default=None)
-    error: Optional[str] = Field(default=None, sa_column=Column(Text))
+    result_url: str | None = Field(default=None)
+    error: str | None = Field(default=None, sa_column=Column(Text))
 
     # Business-specific parameters stored as a JSON string.
     # Replace this with concrete columns when your schema is stable.
     params: str = Field(default="{}", sa_column=Column(Text))
 
     # Optional: which model/channel handled this task (for billing).
-    model_name: Optional[str] = Field(default=None)
+    model_name: str | None = Field(default=None)
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(sa.DateTime(timezone=True), server_default=sa.func.now()),
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(
             sa.DateTime(timezone=True),
             server_default=sa.func.now(),
@@ -75,7 +74,7 @@ class TaskRecord(SQLModel, table=True):
     task_id: uuid.UUID = Field(index=True, foreign_key="task.id")
 
     item_index: int = Field(default=0)
-    input_data: str = Field(default="", sa_column=Column(Text))   # JSON or plain text
-    output_data: Optional[str] = Field(default=None, sa_column=Column(Text))  # JSON result
+    input_data: str = Field(default="", sa_column=Column(Text))  # JSON or plain text
+    output_data: str | None = Field(default=None, sa_column=Column(Text))  # JSON result
     item_status: str = Field(default="pending")  # "pending" | "ok" | "error"
-    meta: Optional[str] = Field(default=None, sa_column=Column(Text))  # extra JSON metadata
+    meta: str | None = Field(default=None, sa_column=Column(Text))  # extra JSON metadata

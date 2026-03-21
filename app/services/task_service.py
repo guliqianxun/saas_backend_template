@@ -3,13 +3,14 @@ import json
 import logging
 import os
 import uuid
-from typing import Any, List, Optional
+from typing import Any
 
 from app.auth.users import User
 from app.core.config import settings
 from app.db import repository as repo
 from app.db.engine import async_session
-from app.db.models import TaskRecord, TaskStatus as DbTaskStatus
+from app.db.models import TaskRecord
+from app.db.models import TaskStatus as DbTaskStatus
 from app.schemas.task import ProcessorItem, ResultItem, TaskStatus
 from app.services.task_processing.base import TaskProcessingContext, TaskRowInput
 from app.services.task_processing.registry import processor_registry
@@ -56,10 +57,10 @@ class TaskService:
         filename: str,
         target_column: str,
         output_column: str,
-        model_name: Optional[str],
+        model_name: str | None,
         processor_key: str,
         params: dict[str, Any],
-        user_id: Optional[uuid.UUID] = None,
+        user_id: uuid.UUID | None = None,
     ) -> str:
         task_id = uuid.uuid4()
         normalized_processor_key = processor_key.strip() or "template_echo"
@@ -236,8 +237,8 @@ class TaskService:
                 await self._mark_failed(session, task, str(exc))
 
     async def get_task_status(
-        self, task_id: str, user_id: Optional[uuid.UUID] = None
-    ) -> Optional[TaskStatus]:
+        self, task_id: str, user_id: uuid.UUID | None = None
+    ) -> TaskStatus | None:
         async with async_session() as session:
             task = await repo.get_task(session, uuid.UUID(task_id), user_id=user_id)
             if not task:
@@ -253,8 +254,8 @@ class TaskService:
             )
 
     async def get_task_results(
-        self, task_id: str, user_id: Optional[uuid.UUID] = None
-    ) -> Optional[List[ResultItem]]:
+        self, task_id: str, user_id: uuid.UUID | None = None
+    ) -> list[ResultItem] | None:
         task_uuid = uuid.UUID(task_id)
         async with async_session() as session:
             task = await repo.get_task(session, task_uuid, user_id=user_id)
@@ -262,7 +263,7 @@ class TaskService:
                 return None
 
             records = await repo.get_records_by_task(session, task_uuid, user_id=user_id)
-            items: List[ResultItem] = []
+            items: list[ResultItem] = []
 
             for record in records:
                 payload = {}
@@ -291,7 +292,7 @@ class TaskService:
         user_id: uuid.UUID,
         limit: int = 50,
         offset: int = 0,
-    ) -> List[TaskStatus]:
+    ) -> list[TaskStatus]:
         async with async_session() as session:
             tasks = await repo.list_tasks(session, user_id=user_id, limit=limit, offset=offset)
             return [
