@@ -1,64 +1,61 @@
 import asyncio
 import json
-from datetime import datetime, timezone, timedelta
 import os
 import random
 import uuid
-from typing import Optional, List
+from datetime import UTC, datetime, timedelta
 
+import pandas as pd
 from fastapi import (
     APIRouter,
-    UploadFile,
+    BackgroundTasks,
+    Depends,
     File,
     Form,
-    BackgroundTasks,
     HTTPException,
-    Depends,
+    UploadFile,
     WebSocket,
     WebSocketDisconnect,
 )
 from fastapi.responses import FileResponse
-from sqlalchemy import func, desc
+from sqlalchemy import desc, func
 from sqlmodel import select
 
-import pandas as pd
-
-from app.schemas.task import (
-    ProcessorListResponse,
-    TaskCreateResponse,
-    TaskStatus,
-    TaskResults,
-    TaskProgressMessage,
-)
+from app.auth.users import User, current_active_user, current_superuser, get_user_manager
+from app.core.config import settings
+from app.db.engine import async_session
+from app.db.models import Task, TaskRecord
 from app.schemas.admin import (
+    AdminAssetTaskDetail,
+    AdminAssetTaskItem,
+    AdminAssetTaskListResponse,
+    AdminBillingAlertItem,
+    AdminBillingChannelCostItem,
+    AdminBillingDashboard,
+    AdminBillingUserUsageItem,
+    AdminDashboardStats,
+    AdminDistributionItem,
+    AdminFileItem,
+    AdminFileListResponse,
+    AdminOverviewStats,
+    AdminStorageUsage,
+    AdminTopUserItem,
+    AdminTrendItem,
+    AdminUserCreateRequest,
     AdminUserItem,
     AdminUserListResponse,
     AdminUserUpdateRequest,
-    AdminUserCreateRequest,
-    AdminAssetTaskItem,
-    AdminAssetTaskListResponse,
-    AdminAssetTaskDetail,
-    AdminFileItem,
-    AdminFileListResponse,
-    AdminStorageUsage,
-    AdminOverviewStats,
-    AdminTrendItem,
-    AdminDistributionItem,
-    AdminTopUserItem,
-    AdminDashboardStats,
-    AdminBillingUserUsageItem,
-    AdminBillingChannelCostItem,
-    AdminBillingAlertItem,
-    AdminBillingDashboard,
     MyOverviewStats,
 )
 from app.schemas.common import ApiErrorCode, ApiErrorResponse
+from app.schemas.task import (
+    ProcessorListResponse,
+    TaskCreateResponse,
+    TaskProgressMessage,
+    TaskResults,
+    TaskStatus,
+)
 from app.services.task_service import task_service
-from app.auth.users import current_active_user, current_superuser, User
-from app.auth.users import get_user_manager
-from app.db.engine import async_session
-from app.db.models import Task, TaskRecord
-from app.core.config import settings
 
 router = APIRouter(
     responses={
@@ -112,7 +109,7 @@ def _raise_api_error(
     *,
     status_code: int,
     detail: str,
-    code: Optional[ApiErrorCode] = None,
+    code: ApiErrorCode | None = None,
 ) -> None:
     error_code = code or _infer_error_code(status_code, detail)
     raise HTTPException(
@@ -122,7 +119,9 @@ def _raise_api_error(
     )
 
 
-def _build_progress_message(task_id: str, status: TaskStatus, message_type: str) -> TaskProgressMessage:
+def _build_progress_message(
+    task_id: str, status: TaskStatus, message_type: str
+) -> TaskProgressMessage:
     return TaskProgressMessage(
         type=message_type,
         task_id=task_id,
@@ -188,7 +187,7 @@ def _list_scope_files(scope: str) -> list[AdminFileItem]:
                 scope=scope,
                 name=entry.name,
                 size=stat.st_size,
-                modified_at=datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc),
+                modified_at=datetime.fromtimestamp(stat.st_mtime, tz=UTC),
             )
         )
 
@@ -210,6 +209,7 @@ async def sample_from_file(
 
     try:
         import io
+
         df = pd.read_excel(io.BytesIO(content))
     except Exception as e:
         _raise_api_error(status_code=400, detail=f"Failed to read file: {e}")
@@ -234,12 +234,14 @@ async def submit_task(
     target_column: str = Form(...),
     output_column: str = Form("processed_result"),
     processor_key: str = Form("template_echo"),
-    model_name: Optional[str] = Form(None),
+    model_name: str | None = Form(None),
     params_json: str = Form("{}"),
     user: User = Depends(current_active_user),
 ):
     if user.quota <= 0:
-        _raise_api_error(status_code=402, detail="Quota exhausted. Please recharge your token quota.")
+        _raise_api_error(
+            status_code=402, detail="Quota exhausted. Please recharge your token quota."
+        )
 
     file_content = await file.read()
     params = _parse_params_json(params_json)
@@ -288,7 +290,7 @@ async def clean_compat_alias(
     target_column: str = Form(...),
     output_column: str = Form("processed_result"),
     processor_key: str = Form("template_echo"),
-    model_name: Optional[str] = Form(None),
+    model_name: str | None = Form(None),
     user: User = Depends(current_active_user),
 ):
     """Backward-compatible alias for legacy clients using /clean."""
@@ -368,7 +370,7 @@ async def websocket_task_progress(websocket: WebSocket, task_id: str):
         return
 
 
-@router.get("/tasks", response_model=List[TaskStatus])
+@router.get("/tasks", response_model=list[TaskStatus])
 async def list_tasks(
     limit: int = 50,
     offset: int = 0,
@@ -381,9 +383,9 @@ async def list_tasks(
 async def admin_list_users(
     limit: int = 20,
     offset: int = 0,
-    q: Optional[str] = None,
+    q: str | None = None,
     role: str = "all",
-    active: Optional[bool] = None,
+    active: bool | None = None,
     _: User = Depends(current_superuser),
 ):
     safe_limit = max(1, min(limit, 100))
@@ -522,9 +524,9 @@ async def admin_create_user(
 async def admin_list_asset_tasks(
     limit: int = 20,
     offset: int = 0,
-    q: Optional[str] = None,
-    status: Optional[str] = None,
-    user_id: Optional[uuid.UUID] = None,
+    q: str | None = None,
+    status: str | None = None,
+    user_id: uuid.UUID | None = None,
     _: User = Depends(current_superuser),
 ):
     safe_limit = max(1, min(limit, 100))
@@ -579,7 +581,11 @@ async def admin_get_asset_task_detail(
     _: User = Depends(current_superuser),
 ):
     async with async_session() as session:
-        detail_stmt = select(Task, User.email).join(User, User.id == Task.user_id, isouter=True).where(Task.id == task_id)
+        detail_stmt = (
+            select(Task, User.email)
+            .join(User, User.id == Task.user_id, isouter=True)
+            .where(Task.id == task_id)
+        )
         detail = (await session.execute(detail_stmt)).first()
         if detail is None:
             _raise_api_error(status_code=404, detail="Task not found")
@@ -630,7 +636,7 @@ async def admin_get_asset_task_detail(
 @router.get("/admin/assets/files", response_model=AdminFileListResponse)
 async def admin_list_asset_files(
     scope: str = "all",
-    q: Optional[str] = None,
+    q: str | None = None,
     _: User = Depends(current_superuser),
 ):
     scopes = ["uploads", "outputs"] if scope == "all" else [scope]
@@ -686,23 +692,35 @@ async def admin_statistics_dashboard(
 ):
     safe_days = max(1, min(days, 90))
     safe_top_n = max(1, min(top_n, 20))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     start_day = (now - timedelta(days=safe_days - 1)).date()
-    today_start = datetime.combine(now.date(), datetime.min.time(), tzinfo=timezone.utc)
+    today_start = datetime.combine(now.date(), datetime.min.time(), tzinfo=UTC)
 
     async with async_session() as session:
         total_jobs = int((await session.execute(select(func.count(Task.id)))).scalar_one())
-        total_rows = int((await session.execute(select(func.coalesce(func.sum(Task.total_rows), 0)))).scalar_one())
-        active_users = int((await session.execute(select(func.count(User.id)).where(User.is_active.is_(True)))).scalar_one())
+        total_rows = int(
+            (
+                await session.execute(select(func.coalesce(func.sum(Task.total_rows), 0)))
+            ).scalar_one()
+        )
+        active_users = int(
+            (
+                await session.execute(select(func.count(User.id)).where(User.is_active.is_(True)))
+            ).scalar_one()
+        )
         today_token_estimate = int(
-            (await session.execute(
-                select(func.coalesce(func.sum(Task.processed_rows), 0)).where(Task.updated_at >= today_start)
-            )).scalar_one()
+            (
+                await session.execute(
+                    select(func.coalesce(func.sum(Task.processed_rows), 0)).where(
+                        Task.updated_at >= today_start
+                    )
+                )
+            ).scalar_one()
         ) * max(1, settings.TOKENS_PER_ITEM)
 
         trend_stmt = (
             select(func.date(Task.created_at), func.count(Task.id))
-            .where(Task.created_at >= datetime.combine(start_day, datetime.min.time(), tzinfo=timezone.utc))
+            .where(Task.created_at >= datetime.combine(start_day, datetime.min.time(), tzinfo=UTC))
             .group_by(func.date(Task.created_at))
             .order_by(func.date(Task.created_at))
         )
@@ -853,15 +871,29 @@ async def admin_billing_dashboard(
 async def my_overview(user: User = Depends(current_active_user)):
     """Personal overview stats for the current user."""
     async with async_session() as session:
-        my_jobs = int((await session.execute(
-            select(func.count(Task.id)).where(Task.user_id == user.id)
-        )).scalar_one())
-        my_rows = int((await session.execute(
-            select(func.coalesce(func.sum(Task.total_rows), 0)).where(Task.user_id == user.id)
-        )).scalar_one())
-        estimated_tokens = int((await session.execute(
-            select(func.coalesce(func.sum(Task.processed_rows), 0)).where(Task.user_id == user.id)
-        )).scalar_one()) * max(1, settings.TOKENS_PER_ITEM)
+        my_jobs = int(
+            (
+                await session.execute(select(func.count(Task.id)).where(Task.user_id == user.id))
+            ).scalar_one()
+        )
+        my_rows = int(
+            (
+                await session.execute(
+                    select(func.coalesce(func.sum(Task.total_rows), 0)).where(
+                        Task.user_id == user.id
+                    )
+                )
+            ).scalar_one()
+        )
+        estimated_tokens = int(
+            (
+                await session.execute(
+                    select(func.coalesce(func.sum(Task.processed_rows), 0)).where(
+                        Task.user_id == user.id
+                    )
+                )
+            ).scalar_one()
+        ) * max(1, settings.TOKENS_PER_ITEM)
 
     return MyOverviewStats(
         my_jobs=my_jobs,

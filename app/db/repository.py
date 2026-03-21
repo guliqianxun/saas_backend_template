@@ -4,15 +4,14 @@ All query functions accept an optional user_id for multi-tenant isolation.
 """
 
 import uuid
-from typing import Optional, List
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Task, TaskStatus, TaskRecord
-
+from app.db.models import Task, TaskRecord
 
 # ── Task CRUD ──────────────────────────────────────────────
+
 
 async def create_task(session: AsyncSession, **kwargs) -> Task:
     task = Task(**kwargs)
@@ -25,8 +24,8 @@ async def create_task(session: AsyncSession, **kwargs) -> Task:
 async def get_task(
     session: AsyncSession,
     task_id: uuid.UUID,
-    user_id: Optional[uuid.UUID] = None,
-) -> Optional[Task]:
+    user_id: uuid.UUID | None = None,
+) -> Task | None:
     """Get a task by ID, optionally scoped to a user."""
     stmt = select(Task).where(Task.id == task_id)
     if user_id is not None:
@@ -40,7 +39,7 @@ async def list_tasks(
     user_id: uuid.UUID,
     limit: int = 50,
     offset: int = 0,
-) -> List[Task]:
+) -> list[Task]:
     """List tasks for a specific user (tenant isolation enforced)."""
     stmt = (
         select(Task)
@@ -64,7 +63,8 @@ async def update_task(session: AsyncSession, task: Task, **kwargs) -> Task:
 
 # ── TaskRecord CRUD ────────────────────────────────────────
 
-async def bulk_create_records(session: AsyncSession, records: List[TaskRecord]):
+
+async def bulk_create_records(session: AsyncSession, records: list[TaskRecord]):
     session.add_all(records)
     await session.commit()
 
@@ -72,8 +72,8 @@ async def bulk_create_records(session: AsyncSession, records: List[TaskRecord]):
 async def get_records_by_task(
     session: AsyncSession,
     task_id: uuid.UUID,
-    user_id: Optional[uuid.UUID] = None,
-) -> List[TaskRecord]:
+    user_id: uuid.UUID | None = None,
+) -> list[TaskRecord]:
     stmt = select(TaskRecord).where(TaskRecord.task_id == task_id)
     if user_id is not None:
         stmt = stmt.join(Task, Task.id == TaskRecord.task_id).where(Task.user_id == user_id)

@@ -8,7 +8,6 @@ from app.services.task_processing.base import (
     TaskRowResult,
 )
 
-
 DEFAULT_RULES = {
     "risk": ["退款", "投诉", "异常", "故障"],
     "vip": ["vip", "高级会员", "重点客户"],
@@ -21,8 +20,7 @@ class KeywordTagDemoStrategy(TaskProcessingStrategy):
         key="keyword_tag_demo",
         name="Keyword Tag Demo",
         description=(
-            "最小可跑示例：按关键词给文本打标签。"
-            "新增业务可直接复制本文件并修改 process_row。"
+            "最小可跑示例：按关键词给文本打标签。新增业务可直接复制本文件并修改 process_row。"
         ),
         adapter_key="excel",
     )

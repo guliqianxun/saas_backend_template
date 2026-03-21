@@ -2,14 +2,16 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 from app.api import endpoints
-from app.core.config import settings
+from app.api.auth_routes import router as oidc_router
+from app.auth import UserCreate, UserRead, UserUpdate, auth_backend, fastapi_users
 from app.core.cache import redis_cache
-from app.db.engine import init_db, close_db
-from app.auth import fastapi_users, auth_backend, UserRead, UserCreate, UserUpdate
+from app.core.config import settings
+from app.db.engine import close_db, init_db
 
 
 @asynccontextmanager
@@ -42,7 +44,10 @@ if os.path.isdir(_STATIC_DIR):
 # Business API router
 app.include_router(endpoints.router, prefix=settings.API_V1_STR)
 
-# Auth routes
+# OIDC / Authentik routes  (/me)
+app.include_router(oidc_router, prefix=settings.API_V1_STR)
+
+# Auth routes (FastAPI Users — local JWT, kept for backward compatibility)
 app.include_router(
     fastapi_users.get_auth_router(auth_backend),
     prefix="/api/v1/auth",
@@ -78,6 +83,7 @@ async def read_admin(admin_path: str = ""):
 
 
 @app.get("/health")
+@app.get("/healthz")
 async def health_check():
     """Health endpoint for container orchestration."""
     return {

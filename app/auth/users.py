@@ -6,7 +6,7 @@ compatible with fastapi-users v15+.
 """
 
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import Depends
 from fastapi_users import BaseUserManager, FastAPIUsers, UUIDIDMixin, schemas
@@ -33,26 +33,26 @@ class User(SQLModel, table=True):
     is_superuser: bool = Field(default=False)
     is_verified: bool = Field(default=False)
 
-    nickname: Optional[str] = Field(default=None, max_length=100)
+    nickname: str | None = Field(default=None, max_length=100)
     quota: int = Field(default=100000)
-    organization: Optional[str] = Field(default=None, max_length=200)
+    organization: str | None = Field(default=None, max_length=200)
 
 
 class UserRead(schemas.BaseUser[uuid.UUID]):
-    nickname: Optional[str] = None
+    nickname: str | None = None
     quota: int = 100000
-    organization: Optional[str] = None
+    organization: str | None = None
 
 
 class UserCreate(schemas.BaseUserCreate):
-    nickname: Optional[str] = None
-    organization: Optional[str] = None
+    nickname: str | None = None
+    organization: str | None = None
 
 
 class UserUpdate(schemas.BaseUserUpdate):
-    nickname: Optional[str] = None
-    quota: Optional[int] = None
-    organization: Optional[str] = None
+    nickname: str | None = None
+    quota: int | None = None
+    organization: str | None = None
 
 
 class SQLModelUserDatabase(BaseUserDatabase[User, uuid.UUID]):
@@ -61,13 +61,11 @@ class SQLModelUserDatabase(BaseUserDatabase[User, uuid.UUID]):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get(self, id: uuid.UUID) -> Optional[User]:
+    async def get(self, id: uuid.UUID) -> User | None:
         return await self.session.get(User, id)
 
-    async def get_by_email(self, email: str) -> Optional[User]:
-        result = await self.session.execute(
-            select(User).where(User.email == email)
-        )
+    async def get_by_email(self, email: str) -> User | None:
+        result = await self.session.execute(select(User).where(User.email == email))
         return result.scalars().first()
 
     async def create(self, create_dict: dict[str, Any]) -> User:

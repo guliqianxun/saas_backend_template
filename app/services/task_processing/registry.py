@@ -4,12 +4,12 @@ import importlib
 import inspect
 import pkgutil
 
+import app.services.task_processing.plugins as processor_plugins
 from app.services.task_processing.adapters import ExcelTaskAdapter, TaskIOAdapter
 from app.services.task_processing.base import (
     TaskProcessingStrategy,
     TaskProcessorDefinition,
 )
-import app.services.task_processing.plugins as processor_plugins
 
 
 class TaskProcessorRegistry:
@@ -37,9 +37,7 @@ class TaskProcessorRegistry:
 
             definition = getattr(strategy_class, "definition", None)
             if not isinstance(definition, TaskProcessorDefinition):
-                raise RuntimeError(
-                    f"{strategy_class.__name__} must define TaskProcessorDefinition"
-                )
+                raise RuntimeError(f"{strategy_class.__name__} must define TaskProcessorDefinition")
             if definition.key in self._strategy_classes:
                 raise RuntimeError(f"Duplicate processor key detected: {definition.key}")
             if definition.adapter_key not in self._adapters:
@@ -52,9 +50,7 @@ class TaskProcessorRegistry:
     def ensure_strategy(self, processor_key: str) -> None:
         if processor_key not in self._strategy_classes:
             available = ", ".join(sorted(self._strategy_classes))
-            raise ValueError(
-                f"Unknown processor_key '{processor_key}'. Available: {available}"
-            )
+            raise ValueError(f"Unknown processor_key '{processor_key}'. Available: {available}")
 
     def create_strategy(self, processor_key: str) -> TaskProcessingStrategy:
         self.ensure_strategy(processor_key)
