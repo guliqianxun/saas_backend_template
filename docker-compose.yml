@@ -12,6 +12,14 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-saas}:${POSTGRES_PASSWORD:-saas_secret}@postgres:5432/${POSTGRES_DB:-saas}
       - JWT_SECRET=${JWT_SECRET:-CHANGE_ME_jwt_secret}
+      # Authentik OIDC (leave empty to use local JWT fallback)
+      - AUTHENTIK_ISSUER_URL=${AUTHENTIK_ISSUER_URL:-}
+      - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-}
+      - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET:-}
+      - OIDC_AUDIENCE=${OIDC_AUDIENCE:-}
+      - OIDC_LEEWAY=${OIDC_LEEWAY:-10}
+      # Dev helpers
+      - DEV_MODE_SKIP_AUTH=${DEV_MODE_SKIP_AUTH:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
